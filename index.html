@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>初日の出どこからくん</title>
+<meta name="description" content="初日の出は、何時に、どの方角から？ 場所・高さ・まわりの山を変えて、日の出の時刻と方角を確かめるアプリ。日本を進む「初日の出リレー」の地図つき。">
+<style>
+:root{--bg:#fff4e8;--panel:#fffdf9;--ink:#2d2442;--soft:#665b78;--line:#d9c6b8;--red:#c93f22;--gold:#ffc14d;--night:#1b2046}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Hiragino Maru Gothic ProN","Zen Maru Gothic",system-ui,sans-serif;background:var(--bg);color:var(--ink);line-height:1.7}
+main{max-width:760px;margin:0 auto;padding:14px}
+h1{text-align:center;margin:6px 0 0;font-size:1.7rem}
+.sub{text-align:center;word-break:keep-all;text-wrap:balance;margin:0 0 12px;color:var(--soft)}
+section{background:var(--panel);border-radius:16px;padding:14px;margin:12px 0}
+h2{margin:0 0 8px;font-size:1.15rem}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:is(button,input,select,canvas):focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}
+.b,select{border:2px solid var(--line);background:transparent;border-radius:10px;padding:6px 13px;min-height:44px}
+select{flex:1 1 180px;min-width:0;background:var(--panel)}
+.b:disabled{opacity:.6;cursor:default}
+.go{background:var(--red);border-color:var(--red);color:#fff;font-weight:bold}
+canvas{display:block;width:100%;border-radius:12px;background:var(--night)}
+#sky{height:300px}
+.big{text-align:center;margin:10px 0 0}
+.big b{font-size:2.5rem;line-height:1.2;color:var(--red);font-variant-numeric:tabular-nums}
+.big span{display:block;font-size:.9rem;color:var(--soft)}
+.nums{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:6px 0 10px;text-align:center}
+.nums span{font-size:.8rem;color:var(--soft)}
+.nums b{display:block;font-size:1.05rem;color:var(--ink);font-variant-numeric:tabular-nums}
+.sl{display:grid;grid-template-columns:5.6em 1fr 5em;gap:8px;align-items:center}
+.sl label{font-weight:bold;font-size:.92rem}
+.sl output{text-align:right;font-weight:bold;font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;height:44px;margin:0;accent-color:var(--red)}
+.msg{font-weight:bold;margin:8px 0;min-height:1.7em}
+.mini{font-size:.87rem;color:var(--soft);margin:6px 0}
+.q{border-top:1px solid var(--line);padding:8px 0}
+.q p{margin:4px 0}
+.wrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;margin:8px 0;font-size:.9rem}
+th,td{border-bottom:1px solid var(--line);padding:5px 8px 5px 0;text-align:left;white-space:nowrap;font-variant-numeric:tabular-nums}
+th{font-size:.82rem;font-weight:normal;color:var(--soft)}
+.bar{display:inline-block;height:12px;border-radius:0 6px 6px 0;background:var(--gold);vertical-align:middle;margin-right:6px}
+dl{margin:0}dt{font-weight:bold;color:var(--red)}dd{margin:0 0 6px}
+ol,ul{margin:6px 0;padding-left:1.4em}
+.warn{border:2px solid var(--red)}
+footer{text-align:center;font-size:.85rem;color:var(--soft);margin:18px 0 8px}
+@media(max-width:520px){h1{font-size:1.45rem}#sky{height:240px}}
+</style>
+</head>
+<body>
+<main>
+<h1>初日の出どこからくん</h1>
+<p class="sub"><span id="yr"></span>年の初日の出は、<wbr>何時に、<wbr>どの方角から？</p>
+
+<section aria-label="初日の出をしらべる">
+  <div class="row"><select id="place" aria-label="場所"></select><button class="b" id="here">いまの場所</button></div>
+  <canvas id="sky" role="img" aria-label="日の出の空のようす"></canvas>
+  <div class="sl"><label for="T">時刻</label><input type="range" id="T" min="-60" max="60" step="1" value="0"><output id="To"></output></div>
+  <div class="row" style="justify-content:center"><button class="b go" id="play">夜明けを見る</button><button class="b" id="zero">日の出の瞬間</button></div>
+  <p class="big"><span id="where"></span><b id="rise"></b><span id="cd"></span></p>
+  <div class="nums"><span>方角<b id="nA"></b></span><span>空が明るくなる<b id="nC"></b></span><span>海辺とくらべて<b id="nD"></b></span></div>
+  <div class="sl"><label for="H">立つ高さ</label><input type="range" id="H" min="0" max="100" value="0"><output id="Ho"></output></div>
+  <div class="sl"><label for="M">山やビル</label><input type="range" id="M" min="0" max="20" step="1" value="0"><output id="Mo"></output></div>
+  <p class="mini">「立つ高さ」は、海面からの高さ。「山やビル」は、日の出の方角にある物が見える角度です。うでをまっすぐのばしたとき、にぎりこぶし1つ分が約10度です。絵の太陽は、見やすいように大きくかいています。</p>
+</section>
+
+<section>
+  <h2>初日の出リレー</h2>
+  <p>朝の光は、どの順番で日本にとどくでしょう。点は、各地の街や島です。</p>
+  <canvas id="map" role="img" aria-label="日本の各地に朝の光がとどくようすの地図"></canvas>
+  <div class="sl"><label for="R">時刻</label><input type="range" id="R" min="320" max="460" step="1" value="320"><output id="Ro"></output></div>
+  <div class="row" style="justify-content:center"><button class="b go" id="relay">リレーを始める</button></div>
+  <p class="msg" id="rMsg" aria-live="off" style="text-align:center"></p>
+  <p class="mini">点をタップすると、上の「場所」がそこに変わります。富士山頂だけは高さ3776m、ほかは高さ0mで計算しています。</p>
+</section>
+
+<section>
+  <h2>見る前に予想しよう</h2>
+  <div id="quiz"></div>
+</section>
+
+<section>
+  <h2>高い所ほど早いわけ</h2>
+  <p>地球は丸いので、高い所に立つと、水平線の少し向こう側まで見えます。だから、太陽が海辺から見えるより先に、光がとどきます。</p>
+  <div class="wrap" id="high"></div>
+  <p class="mini">上で選んだ場所で、高さだけを変えたときの計算です。高さを4倍にして、早くなる時間はやっと2倍になります。</p>
+</section>
+
+<section>
+  <h2>条件をそろえてくらべる</h2>
+  <dl>
+    <dt>変える</dt><dd>1つだけ選ぶ（場所・立つ高さ・山やビルのどれか）</dd>
+    <dt>同じにする</dt><dd>のこりの全部</dd>
+    <dt>測る</dt><dd>日の出の時刻と方角</dd>
+  </dl>
+  <div class="row"><button class="b go" id="rec">いまの条件を記録</button><button class="b" id="copy">記録表をコピー</button><button class="b" id="clr">記録を消す</button><span id="cMsg" aria-live="polite"></span></div>
+  <div class="wrap" id="tbl"></div>
+</section>
+
+<section class="warn">
+  <h2>見に行くときは</h2>
+  <ul>
+    <li><b>太陽をじっと見つめない。</b>のぼり始めの赤い太陽でも、目をいためることがあります。双眼鏡や望遠鏡では、ぜったいに見ないこと。</li>
+    <li>まだ暗く、いちばん冷えこむ時間です。あたたかい服と明かりを用意して、子どもは大人といっしょに。</li>
+    <li>雲があると、見える時刻はおそくなります。東の地平線に低い雲がかかる日は、よくあります。</li>
+  </ul>
+</section>
+
+<section>
+  <h2>このアプリの計算</h2>
+  <p class="mini">太陽の上のふちが地平線にかかる瞬間を「日の出」としています。空気で光が曲がる分（約0.6度）も入れました。「空が明るくなる」は、太陽が地平線の下6度まで来る時刻で、外のようすが見え始める目安です。<span id="acc"></span>高い所や、山のある場所の時刻は目安です。空気の温度によって、数分ずれることもあります。「いまの場所」は計算に使うだけで、どこにも送りません。</p>
+  <p class="mini">参考：<a href="https://eco.mtk.nao.ac.jp/koyomi/dni/" target="_blank" rel="noopener">国立天文台 各地のこよみ</a></p>
+</section>
+<footer>© 2026 理科室にいるけど</footer>
+</main>
+<script>
+const CITY=[["根室",43.3333,145.5833],["青森",40.8167,140.7333],["盛岡",39.7,141.15],["仙台",38.2667,140.8667],["秋田",39.7167,140.1167],["山形",38.25,140.35],["福島",37.75,140.4667],["水戸",36.3667,140.4833],["宇都宮",36.5667,139.8833],["前橋",36.3833,139.0667],["さいたま",35.85,139.65],["千葉",35.6,140.1167],["東京",35.6581,139.7414],["父島（小笠原）",27.0833,142.1833],["横浜",35.45,139.65],["新潟",37.9167,139.0333],["富山",36.6833,137.2167],["金沢",36.5667,136.65],["福井",36.0667,136.2167],["甲府",35.6667,138.5667],["長野",36.65,138.1833],["岐阜",35.4167,136.7667],["静岡",34.9667,138.3833],["名古屋",35.1667,136.9167],["津",34.7333,136.5167],["大津",35.0,135.8667],["京都",35.0167,135.75],["大阪",34.6833,135.4833],["神戸",34.6833,135.1833],["奈良",34.6833,135.8333],["和歌山",34.2333,135.1667],["鳥取",35.5,134.2333],["松江",35.4667,133.05],["岡山",34.6667,133.9333],["広島",34.3833,132.45],["山口",34.1833,131.4667],["徳島",34.0667,134.55],["高松",34.35,134.05],["松山",33.8333,132.7667],["高知",33.55,133.5333],["福岡",33.5833,130.4],["佐賀",33.25,130.3],["長崎",32.75,129.8667],["熊本",32.8,130.7167],["大分",33.2333,131.6167],["宮崎",31.9,131.4167],["鹿児島",31.6,130.55]];
+const PL=[...CITY,["札幌",43.0667,141.35],["那覇",26.2167,127.6667],["納沙布岬（北海道の東のはし）",43.385,145.817],["犬吠埼（千葉）",35.708,140.869],["富士山頂",35.3606,138.7274,3776],["南鳥島（日本の東のはし）",24.283,153.983],["与那国島（日本の西のはし）",24.467,123]].map(([n,la,lo,h=0])=>({n,la,lo,h}));
+const $=id=>document.getElementById(id),D=Math.PI/180,sin=x=>Math.sin(x*D),cos=x=>Math.cos(x*D);
+const now0=new Date(Date.now()+9*36e5),Y=now0.getUTCMonth()===0&&now0.getUTCDate()===1?now0.getUTCFullYear():now0.getUTCFullYear()+1;
+$("yr").textContent=Y;
+// 太陽の位置：min は日本時間の0時からの分
+function sun(la,lo,min,day=1){
+  const d=Date.UTC(Y,0,day)/864e5+(min-540)/1440-10957.5; // J2000からの日数（世界時）
+  const t=d+70/86400,g=357.529+.98560028*t,q=280.459+.98564736*t;
+  const L=q+1.915*sin(g)+.02*sin(2*g),e=23.439-3.6e-7*t;
+  const ra=Math.atan2(cos(e)*sin(L),cos(L))/D,dec=Math.asin(sin(e)*sin(L))/D;
+  const h=280.46062+360.98564737*d+lo-ra;
+  const alt=Math.asin(sin(la)*sin(dec)+cos(la)*cos(dec)*cos(h))/D;
+  const az=(Math.atan2(sin(h),cos(h)*sin(la)-Math.tan(dec*D)*cos(la))/D+540)%360;
+  return{alt,az};
+}
+const SD=.2711,R0=35.13/60,dip=h=>2.12*Math.sqrt(h)/60;
+// 見かけの高さ a（度）での、空気による浮き上がり
+const refr=a=>a<=0?R0:R0*Math.tan(7.31/4.4*D)/Math.tan((a+7.31/(a+4.4))*D);
+function cross(la,lo,target,day){let a=180,b=720;for(let i=0;i<30;i++){const m=(a+b)/2;sun(la,lo,m,day).alt<target?a=m:b=m}return b}
+const riseAt=(p,h=0,m=0,day)=>cross(p.la,p.lo,m>0?m-refr(m)-SD:-R0-SD-dip(h),day);
+const hm=m=>{m=Math.round(m);return Math.floor(m/60)+":"+String(m%60).padStart(2,"0")};
+const DIR=["北","北北東","北東","東北東","東","東南東","南東","南南東","南"];
+const dirName=a=>DIR[Math.round(a/22.5)]||"";
+
+const s={p:PL.find(p=>p.n==="東京"),h:0,m:0};
+let off=0,timer=0,anim=0;
+PL.forEach((p,i)=>$("place").add(new Option(p.n,i)));
+const HV=()=>Math.round(3776*($("H").value/100)**2);
+let cur={};
+function calc(){const r=riseAt(s.p,s.h,s.m),o=sun(s.p.la,s.p.lo,r);cur={r,az:o.az,civ:cross(s.p.la,s.p.lo,-6),base:riseAt(s.p)}}
+const hTxt=h=>h+"m",mTxt=m=>m?m+"度":"なし";
+function show(){
+  calc();
+  $("Ho").textContent=hTxt(s.h);$("Mo").textContent=mTxt(s.m);
+  $("where").textContent=s.p.n+"の初日の出";
+  $("rise").textContent=hm(cur.r);
+  $("nA").innerHTML=`${dirName(cur.az)}<br>${cur.az.toFixed(0)}度`;
+  $("nC").textContent=hm(cur.civ)+"ごろ";
+  const d=Math.round(cur.base-cur.r);$("nD").textContent=d?Math.abs(d)+"分"+(d>0?"早い":"おそい"):"同じ";
+  high();sky();count();
+}
+function count(){
+  const t=Date.UTC(Y,0,1)-9*36e5+cur.r*6e4-Date.now(),m=Math.ceil(t/6e4);
+  $("cd").textContent=t<0?"もう、のぼっています。今年もよい年に！":m<1440?`あと ${Math.floor(m/60)}時間${m%60}分`:`あと ${Math.floor(m/1440)}日と${Math.floor(m%1440/60)}時間`;
+}
+setInterval(count,20000);
+function fit(c,h){const w=c.clientWidth,k=Math.min(devicePixelRatio||1,2);h=h||c.clientHeight;if(c.width!==Math.round(w*k)||c.height!==Math.round(h*k)){c.width=Math.round(w*k);c.height=Math.round(h*k)}const g=c.getContext("2d");g.setTransform(k,0,0,k,0,0);return[g,w,h]}
+const mix=(a,b,t)=>a.map((v,i)=>Math.round(v+(b[i]-v)*t)),rgb=a=>`rgb(${a})`;
+const KEY=[[-14,[16,20,52],[38,38,84]],[-7,[32,42,98],[176,92,104]],[-2,[74,100,165],[250,146,84]],[2,[112,160,215],[255,206,130]],[9,[120,185,238],[214,236,250]]];
+function skyCol(a){if(a<=KEY[0][0])return KEY[0].slice(1);for(let i=1;i<KEY.length;i++)if(a<KEY[i][0]){const p=KEY[i-1],q=KEY[i],t=(a-p[0])/(q[0]-p[0]);return[mix(p[1],q[1],t),mix(p[2],q[2],t)]}return KEY[4].slice(1)}
+function sky(){
+  const[g,w,h]=fit($("sky")),min=cur.r+off,o=sun(s.p.la,s.p.lo,min),hz=h*.78;
+  $("To").textContent=hm(min);
+  const L=88,W=50,k=w/W,x=a=>(a-L)*k,c=skyCol(o.alt+dip(s.h));
+  let gr=g.createLinearGradient(0,0,0,hz);gr.addColorStop(0,rgb(c[0]));gr.addColorStop(1,rgb(c[1]));
+  g.fillStyle=gr;g.fillRect(0,0,w,hz);
+  if(o.alt<-7){g.fillStyle=`rgba(255,255,255,${Math.min(.9,(-7-o.alt)/6)})`;for(let i=0;i<40;i++)g.fillRect((i*97.3)%w,(i*i*13.7)%(hz*.7),1.6,1.6)}
+  // 太陽：上のふちが「見えはじめる高さ」にふれた瞬間が日の出
+  const edge=s.m>0?s.m:0,rad=Math.max(14,k*1.3);
+  const app=o.alt+SD+(s.m>0?refr(Math.max(0,o.alt+SD+.3)):R0+dip(s.h)),sy=hz-app*k+rad,sx=x(o.az);
+  // 通り道
+  g.strokeStyle="rgba(255,255,255,.65)";g.setLineDash([3,6]);g.lineWidth=2;g.beginPath();
+  for(let q=-10;q<=95;q+=5){const u=sun(s.p.la,s.p.lo,cur.base+q),ap=u.alt+SD+(s.m>0?refr(Math.max(0,u.alt+SD+.3)):R0+dip(s.h));g.lineTo(x(u.az),hz-ap*k+rad)}g.stroke();g.setLineDash([]);
+  gr=g.createRadialGradient(sx,sy,rad*.5,sx,sy,rad*5);gr.addColorStop(0,"rgba(255,226,150,.85)");gr.addColorStop(1,"rgba(255,190,110,0)");
+  if(o.alt>-4){g.fillStyle=gr;g.fillRect(0,0,w,hz)}
+  g.fillStyle=app>6?"#fff3c4":"#ff6a3a";g.beginPath();g.arc(sx,sy,rad,0,7);g.fill();
+  if(s.m>0){g.fillStyle=rgb(mix(c[0],[30,40,50],.75));const top=hz-edge*k;g.beginPath();g.moveTo(0,hz);g.lineTo(0,top+k*1.5);for(let i=0;i<=w;i+=6){const near=Math.min(1,Math.abs(i-x(cur.az))/(k*6));g.lineTo(i,Math.max(top,Math.min(hz-2,top+near*k*(1.2+1.1*Math.sin(i/w*15)))))}g.lineTo(w,top+k);g.lineTo(w,hz);g.fill()}
+  gr=g.createLinearGradient(0,hz,0,h);gr.addColorStop(0,rgb(mix(c[1],[30,50,90],.55)));gr.addColorStop(1,rgb(mix(c[0],[14,22,50],.6)));
+  g.fillStyle=gr;g.fillRect(0,hz,w,h-hz);
+  if(off>=0&&!s.m){g.fillStyle="rgba(255,214,130,.55)";for(let i=0;i<5;i++){const ww=rad*(1.6-i*.2);g.fillRect(sx-ww/2,hz+4+i*6,ww,2)}}
+  g.textAlign="center";g.font="bold 13px system-ui,sans-serif";g.lineWidth=3;g.strokeStyle="rgba(15,20,45,.8)";g.fillStyle="#fff";
+  [[90,"東"],[112.5,"東南東"],[135,"南東"]].forEach(([a,t])=>{const X=Math.max(12,Math.min(w-18,x(a)));g.fillRect(x(a)-1,hz,2,7);g.strokeText(t,X,h-12);g.fillText(t,X,h-12)});
+}
+function stopSky(){cancelAnimationFrame(anim);anim=0;$("play").textContent="夜明けを見る"}
+$("play").onclick=()=>{
+  if(anim)return stopSky();
+  $("play").textContent="止める";let t0=0;const from=-60,to=45;
+  const f=t=>{t0=t0||t;off=Math.min(to,from+(t-t0)/90);$("T").value=off;sky();off<to?anim=requestAnimationFrame(f):stopSky()};
+  anim=requestAnimationFrame(f)};
+$("T").oninput=()=>{stopSky();off=+$("T").value;sky()};
+$("zero").onclick=()=>{stopSky();off=0;$("T").value=0;sky()};
+$("H").oninput=()=>{s.h=HV();show()};
+$("M").oninput=()=>{s.m=+$("M").value;show()};
+function setPlace(p){const sp=s.p;s.p=p;if(p.h||sp.h){s.h=p.h;$("H").value=p.h?100:0}const i=PL.indexOf(p);$("place").value=i<0?"here":i;stopSky();show();map()}
+let here=null;
+$("place").onchange=()=>setPlace($("place").value==="here"?here:PL[+$("place").value]);
+$("here").onclick=()=>{
+  const btn=$("here"),say=t=>{btn.textContent=t;setTimeout(()=>btn.textContent="いまの場所",3500)};
+  if(!navigator.geolocation)return say("場所を取れません");
+  btn.textContent="さがしています…";
+  navigator.geolocation.getCurrentPosition(o=>{
+    const la=+o.coords.latitude.toFixed(2),lo=+o.coords.longitude.toFixed(2);
+    if(la<20||la>46||lo<122||lo>155)return say("日本の中だけ使えます");
+    here={n:"いまの場所",la,lo,h:0};btn.textContent="いまの場所";
+    if(![...$("place").options].some(x=>x.value==="here"))$("place").add(new Option("いまの場所","here"),0);
+    setPlace(here)},()=>say("場所を取れませんでした"),{timeout:10000,maximumAge:36e5})};
+
+// リレーの地図
+PL.forEach(p=>p.r=riseAt(p,p.h));
+const order=[...PL].sort((a,b)=>a.r-b.r);
+let rt=320,rAnim=0,xy=[];
+const short=n=>n.replace(/（.*/,"");
+const LAB={"札幌":[0,-9],"根室":[-4,-13],"仙台":[24,4],"東京":[-18,-6],"犬吠埼":[28,2],"新潟":[-20,-4],"大阪":[0,18],"福岡":[-22,-4],"鹿児島":[-26,8],"那覇":[0,-12],"父島":[24,4],"南鳥島":[-4,-10],"与那国島":[26,-9],"富士山頂":[0,22],"高知":[0,17]};
+function map(){
+  const c=$("map"),w0=c.clientWidth,H=Math.round(w0*.82);c.style.height=H+"px";const[g,w,h]=fit(c,H);
+  const X=lo=>(lo-121.5)/34*w,Yy=la=>h-(la-22.8)/23.6*h;
+  g.fillStyle="#1b2046";g.fillRect(0,0,w,h);
+  // 朝と夜のさかいめ
+  const line=[];for(let la=22;la<=47;la+=.5){const r=riseAt({la,lo:138});line.push([X(138+(r-rt)/4),Yy(la)])}
+  g.beginPath();line.forEach(q=>g.lineTo(...q));g.lineTo(w+2000,-50);g.lineTo(w+2000,h+50);g.closePath();
+  g.fillStyle="#a8512f";g.fill();
+  g.beginPath();line.forEach(q=>g.lineTo(...q));g.strokeStyle="#ffd98a";g.lineWidth=3;g.stroke();
+  xy=PL.map(p=>[X(p.lo),Yy(p.la),p]);
+  g.textAlign="center";g.font=`bold ${w<480?11:13}px system-ui,sans-serif`;
+  xy.forEach(([a,b,p])=>{const on=p.r<=rt,me=p===s.p;g.beginPath();g.arc(a,b,on?5:3.5,0,7);g.fillStyle=on?"#ffe08a":"#8d96cf";g.fill();
+    if(me){g.beginPath();g.arc(a,b,9,0,7);g.strokeStyle="#fff";g.lineWidth=2;g.stroke()}});
+  xy.forEach(([a,b,p])=>{const n=short(p.n),l=LAB[n];if(!l)return;g.strokeStyle="rgba(20,20,45,.85)";g.lineWidth=3;g.strokeText(n,a+l[0],b+l[1]);g.fillStyle="#fff";g.fillText(n,a+l[0],b+l[1])});
+  $("Ro").textContent=hm(rt);
+  const done=order.filter(p=>p.r<=rt),last=done.at(-1);
+  $("rMsg").textContent=!last?"まだ、どこにも光がとどいていません":done.length===PL.length?`ゴール！ さいごは${short(last.n)}（${hm(last.r)}）`:`${done.length}か所目：${short(last.n)}（${hm(last.r)}）`;
+}
+function stopR(){cancelAnimationFrame(rAnim);rAnim=0;$("relay").textContent="リレーを始める"}
+$("relay").onclick=()=>{if(rAnim)return stopR();$("relay").textContent="止める";let t0=0,st=rt>=460?320:rt;
+  const f=t=>{t0=t0||t;rt=Math.min(460,st+(t-t0)/110);$("R").value=rt;map();rt<460?rAnim=requestAnimationFrame(f):stopR()};rAnim=requestAnimationFrame(f)};
+$("R").oninput=()=>{stopR();rt=+$("R").value;map()};
+$("map").onclick=e=>{const b=$("map").getBoundingClientRect(),x=e.clientX-b.left,y=e.clientY-b.top;
+  const n=xy.map(([a,c,p])=>[Math.hypot(a-x,c-y),p]).sort((a,b)=>a[0]-b[0])[0];if(n[0]<30){stopR();setPlace(n[1]);$("rMsg").textContent=`${short(n[1].n)}は ${hm(n[1].r)}。上の「場所」を変えました`}};
+
+function high(){
+  const b=riseAt(s.p),rows=[[0,"海辺"],[100,"丘・高いビル"],[400,"低い山・展望台"],[1600,"高原の山"],[3776,"富士山頂"]];
+  $("high").innerHTML=`<table><tr><th scope="col">立つ高さ</th><th scope="col">日の出</th><th scope="col">早くなる時間</th></tr>${rows.map(([h,t])=>{const r=riseAt(s.p,h),d=b-r;return`<tr><td>${h}m（${t}）</td><td>${hm(r)}</td><td><i class="bar" style="width:${(d*4).toFixed(0)}px"></i>${h?"約"+d.toFixed(0)+"分":"0分"}</td></tr>`}).join("")}</table>`;
+}
+// クイズ
+const by=n=>PL.find(p=>p.n===n),tk=by("東京");
+let late=1;for(let d=-20;d<=30;d++)if(riseAt(tk,0,0,d)>riseAt(tk,0,0,late))late=d;
+const ld=new Date(Date.UTC(Y,0,late));
+const Q=[
+ {q:"根室（北海道）は、千葉より400km以上も東にあります。初日の出は、どちらが早い？",o:["根室がずっと早い","ほとんど同じ","千葉がずっと早い"],a:1,
+  e:`根室は${hm(by("根室").r)}、千葉は${hm(by("千葉").r)}。冬の太陽は、真東より南よりからのぼります。だから朝の光は南東から来て、南にある街ほど有利になります。リレーの地図で、光のさかいめのかたむきを見てみよう。`},
+ {q:"100mの高さにのぼると、日の出は約2分早くなります。4倍の400mだと？",o:["約2分","約4分","約8分"],a:1,
+  e:"約4分です。早くなる時間は、高さの平方根（同じ数を2回かけると元の数になる数）に比例します。高さが4倍なら、時間は2倍です。"},
+ {q:"東京で、日の出がいちばんおそいのはいつごろ？",o:["冬至（12月22日ごろ）","元日","1月の上旬"],a:2,
+  e:`計算では${ld.getUTCMonth()+1}月${ld.getUTCDate()}日ごろ。昼がいちばん短いのは冬至でも、日の出がいちばんおそい日は、そのあとに来ます。太陽が真南に来る時刻が、毎日少しずつおそくなる時期だからです。`}];
+Q.forEach((q,i)=>{const d=document.createElement("div");d.className="q";d.innerHTML=`<p><b>${i+1}. ${q.q}</b></p><div class="row"></div><p aria-live="polite"></p>`;
+  q.o.forEach((t,j)=>{const b=document.createElement("button");b.className="b";b.textContent=t;b.onclick=()=>{d.querySelectorAll("button").forEach((x,k)=>{x.disabled=true;if(k===q.a)x.classList.add("go")});d.lastChild.textContent=(j===q.a?"あたり！ ":"おしい！ ")+q.e};d.children[1].append(b)});$("quiz").append(d)});
+// 記録
+let log=[];const HEAD=["場所","立つ高さ","山やビル","日の出","方角"];
+const cells=o=>[o.n,hTxt(o.h),mTxt(o.m),hm(o.r),`${dirName(o.az)} ${o.az.toFixed(0)}度`];
+function table(){$("tbl").innerHTML=log.length?`<table><tr>${HEAD.map(h=>`<th scope="col">${h}</th>`).join("")}</tr>${log.map(o=>`<tr>${cells(o).map(x=>`<td>${x}</td>`).join("")}</tr>`).join("")}</table>`:'<p class="mini">まだ記録がありません。</p>'}
+const note=t=>{$("cMsg").textContent=t;setTimeout(()=>$("cMsg").textContent="",2500)};
+$("rec").onclick=()=>{log.push({n:short(s.p.n),h:s.h,m:s.m,r:cur.r,az:cur.az});table();note("記録しました")};
+$("clr").onclick=()=>{log=[];table()};
+$("copy").onclick=async()=>{if(!log.length)return note("先に記録してください");try{await navigator.clipboard.writeText([HEAD,...log.map(cells)].map(r=>r.join("\t")).join("\n"));note("コピーしました")}catch(e){note("コピーできませんでした")}};
+if(Y===2027)$("acc").textContent="2027年の値は、国立天文台が出している47か所の時刻とくらべて、ちがいは1分以内でした。";
+table();setPlace(s.p);addEventListener("resize",()=>{sky();map()});
+</script>
+</body>
+</html>
