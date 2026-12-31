@@ -28,6 +28,7 @@ canvas{display:block;width:100%;border-radius:12px;background:var(--night)}
 .big b{font-size:2.5rem;line-height:1.2;color:var(--red);font-variant-numeric:tabular-nums}
 .big span{display:block;font-size:.9rem;color:var(--soft)}
 .nums{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:6px 0 10px;text-align:center}
+.nums[hidden]{display:none}
 .nums span{font-size:.8rem;color:var(--soft)}
 .nums b{display:block;font-size:1.05rem;color:var(--ink);font-variant-numeric:tabular-nums}
 .sl{display:grid;grid-template-columns:5.6em 1fr 5em;gap:8px;align-items:center}
@@ -81,9 +82,11 @@ footer{text-align:center;font-size:.85rem;color:var(--soft);margin:18px 0 8px}
       <g id="dial"><g id="ticks"></g><g id="sunMark"><line x1="125" y1="125" x2="125" y2="50" stroke="#c93f22" stroke-width="4" stroke-linecap="round"/><circle cx="125" cy="40" r="15" fill="#ff6a3a" stroke="#ffc14d" stroke-width="4"/></g></g>
       <circle cx="125" cy="125" r="6" fill="#2d2442"/><path d="M125 2 L137 24 H113 Z" fill="#2d2442"/></svg></div>
     <p class="msg" id="nMsg"></p>
+    <div class="nums" style="grid-template-columns:repeat(2,1fr)"><span>いまの向き<b id="nNow">-</b></span><span>初日の出の方角<b id="nGoal">-</b></span></div>
     <p class="mini" id="nSub" style="text-align:center"></p>
   </div>
   <p class="mini">スマホを水平に持ち、上のはしを前に向けて、体ごとゆっくり回ります。▲と太陽が重なった方角が、初日の出の方角です。磁石・車・鉄の柱・磁石つきケースの近くでは、大きくずれます。車の中では使わないでください。画面だけを見て歩かないこと。</p>
+  <p class="mini">度数は、北を0度として右回りに数え、地図の北を基準にしています。iPhoneの「コンパス」とくらべるときは、設定で「真北を使用」をオンにしてください。オフのままだと、日本の多くの所で7〜10度ほど大きく出ます。</p>
 </section>
 
 <section>
@@ -248,11 +251,13 @@ function navDraw(){
   if(!nOn||nHead===null)return;
   const head=nHead-decl(s.p),df=wrap(cur.az-head),n=Math.round(Math.abs(df));
   $("dial").setAttribute("transform",`rotate(${-head} 125 125)`);
-  const bad=nAcc!==null&&nAcc<0,hit=nFlat&&!bad&&Math.abs(df)<=(nHit?6:4);
+  const bad=nAcc!==null&&nAcc<0,hit=nFlat&&!bad&&Math.abs(df)<=(nHit?3:2);
   if(hit&&!nHit&&navigator.vibrate)navigator.vibrate(80);
   nHit=hit;$("nav").classList.toggle("hit",hit);
   $("nMsg").textContent=bad?"スマホを8の字に動かして、方位を整えてください":!nFlat?"スマホを水平に持ってください":hit?"ここ！ この方角からのぼります":n>165?"ちょうど後ろです。体ごと回ってください":`あと${df>0?"右":"左"}へ ${n}度`;
-  $("nSub").textContent=`${short(s.p.n)}の初日の出：${dirName(cur.az)} ${cur.az.toFixed(0)}度（${hm(cur.r)}）${nAcc>0?`　方位の誤差：およそ±${Math.round(nAcc)}度`:""}`;
+  const d3=a=>Math.round((a%360+360)%360)%360+"度";
+  $("nNow").textContent=d3(head);$("nGoal").textContent=d3(cur.az);
+  $("nSub").textContent=`${short(s.p.n)}で計算。${nAcc>0?`センサーの誤差は、およそ±${Math.round(nAcc)}度。`:""}磁石の北を基準にしたコンパスなら、いまの向きは${d3(nHead)}と出ます。`;
 }
 function onOri(e){
   let h=null;
@@ -264,14 +269,14 @@ function onOri(e){
   nHead=nHead===null?h:nHead+wrap(h-nHead)*.25; // ふるえをならす
   if(!nRaf)nRaf=requestAnimationFrame(navDraw);
 }
-function navStop(t){nOn=false;clearTimeout(nWait);["deviceorientation","deviceorientationabsolute"].forEach(n=>removeEventListener(n,onOri));$("nGo").textContent="方位磁針を使う";$("nav").hidden=!!t;$("nSub").textContent="";$("nMsg").textContent=t||"";$("nBox").hidden=!t}
+function navStop(t){nOn=false;clearTimeout(nWait);["deviceorientation","deviceorientationabsolute"].forEach(n=>removeEventListener(n,onOri));$("nGo").textContent="方位磁針を使う";$("nav").hidden=!!t;$("nSub").textContent="";$("nNow").parentNode.parentNode.hidden=!!t;$("nMsg").textContent=t||"";$("nBox").hidden=!t}
 $("nGo").onclick=async()=>{
   if(nOn)return navStop();
   const E=window.DeviceOrientationEvent;
   if(!E)return navStop("この端末では、方位磁針を使えません。スマホで開いてください");
   if(E.requestPermission){let ok;try{ok=await E.requestPermission()}catch(e){ok="denied"}
     if(ok!=="granted")return navStop("センサーの使用が許可されませんでした。ページを開き直して、もう一度押し、「許可」を選んでください")}
-  nOn=true;nHead=null;nAcc=null;nHit=false;nAbs=false;$("nBox").hidden=false;$("nav").hidden=false;$("nGo").textContent="方位磁針を止める";$("nMsg").textContent="方位を調べています…";navDraw();
+  nOn=true;nHead=null;nAcc=null;nHit=false;nAbs=false;$("nBox").hidden=false;$("nav").hidden=$("nNow").parentNode.parentNode.hidden=false;$("nNow").textContent=$("nGoal").textContent="-";$("nGo").textContent="方位磁針を止める";$("nMsg").textContent="方位を調べています…";navDraw();
   ["deviceorientation","deviceorientationabsolute"].forEach(n=>addEventListener(n,onOri));
   nWait=setTimeout(()=>{if(nHead===null)navStop("この端末では、方位磁針を使えません。スマホで開いてください")},3000);
 };
