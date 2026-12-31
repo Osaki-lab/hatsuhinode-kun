@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>初日の出どこからくん</title>
-<meta name="description" content="初日の出は、何時に、どの方角から？ 場所・高さ・まわりの山を変えて、日の出の時刻と方角を確かめるアプリ。日本を進む「初日の出リレー」の地図つき。">
+<meta name="description" content="初日の出は、何時に、どの方角から？ 場所・高さ・まわりの山を変えて、日の出の時刻と方角を確かめるアプリ。日本を進む「初日の出リレー」の地図と、方角へ案内する方位磁針つき。">
 <style>
 :root{--bg:#fff4e8;--panel:#fffdf9;--ink:#2d2442;--soft:#665b78;--line:#d9c6b8;--red:#c93f22;--gold:#ffc14d;--night:#1b2046}
 *{box-sizing:border-box}
@@ -46,6 +46,10 @@ th{font-size:.82rem;font-weight:normal;color:var(--soft)}
 dl{margin:0}dt{font-weight:bold;color:var(--red)}dd{margin:0 0 6px}
 ol,ul{margin:6px 0;padding-left:1.4em}
 .warn{border:2px solid var(--red)}
+#nav{position:relative;width:250px;height:250px;margin:14px auto 4px}
+#nav svg{display:block;width:100%;height:100%}
+#nav.hit #face{fill:#ffe9b0;stroke:var(--gold)}
+#nMsg{text-align:center;font-size:1.25rem;min-height:1.8em;text-wrap:balance}
 footer{text-align:center;font-size:.85rem;color:var(--soft);margin:18px 0 8px}
 @media(max-width:520px){h1{font-size:1.45rem}#sky{height:240px}}
 </style>
@@ -65,6 +69,21 @@ footer{text-align:center;font-size:.85rem;color:var(--soft);margin:18px 0 8px}
   <div class="sl"><label for="H">立つ高さ</label><input type="range" id="H" min="0" max="100" value="0"><output id="Ho"></output></div>
   <div class="sl"><label for="M">山やビル</label><input type="range" id="M" min="0" max="20" step="1" value="0"><output id="Mo"></output></div>
   <p class="mini">「立つ高さ」は、海面からの高さ。「山やビル」は、日の出の方角にある物が見える角度です。うでをまっすぐのばしたとき、にぎりこぶし1つ分が約10度です。絵の太陽は、見やすいように大きくかいています。</p>
+</section>
+
+<section>
+  <h2>スマホで方角をさがす</h2>
+  <p>スマホを方位磁針にして、初日の出の方角へ案内します。先に、上の「場所」を今いる所に合わせてください。</p>
+  <div class="row" style="justify-content:center"><button class="b go" id="nGo">方位磁針を使う</button></div>
+  <div id="nBox" hidden>
+    <div id="nav"><svg viewBox="0 0 250 250" role="img" aria-label="方位磁針。太陽の印が初日の出の方角">
+      <circle id="face" cx="125" cy="125" r="104" fill="#fff" stroke="#d9c6b8" stroke-width="3"/>
+      <g id="dial"><g id="ticks"></g><g id="sunMark"><line x1="125" y1="125" x2="125" y2="50" stroke="#c93f22" stroke-width="4" stroke-linecap="round"/><circle cx="125" cy="40" r="15" fill="#ff6a3a" stroke="#ffc14d" stroke-width="4"/></g></g>
+      <circle cx="125" cy="125" r="6" fill="#2d2442"/><path d="M125 2 L137 24 H113 Z" fill="#2d2442"/></svg></div>
+    <p class="msg" id="nMsg"></p>
+    <p class="mini" id="nSub" style="text-align:center"></p>
+  </div>
+  <p class="mini">スマホを水平に持ち、上のはしを前に向けて、体ごとゆっくり回ります。▲と太陽が重なった方角が、初日の出の方角です。磁石・車・鉄の柱・磁石つきケースの近くでは、大きくずれます。車の中では使わないでください。画面だけを見て歩かないこと。</p>
 </section>
 
 <section>
@@ -112,7 +131,8 @@ footer{text-align:center;font-size:.85rem;color:var(--soft);margin:18px 0 8px}
 <section>
   <h2>このアプリの計算</h2>
   <p class="mini">太陽の上のふちが地平線にかかる瞬間を「日の出」としています。空気で光が曲がる分（約0.6度）も入れました。「空が明るくなる」は、太陽が地平線の下6度まで来る時刻で、外のようすが見え始める目安です。<span id="acc"></span>高い所や、山のある場所の時刻は目安です。空気の温度によって、数分ずれることもあります。「いまの場所」は計算に使うだけで、どこにも送りません。</p>
-  <p class="mini">参考：<a href="https://eco.mtk.nao.ac.jp/koyomi/dni/" target="_blank" rel="noopener">国立天文台 各地のこよみ</a></p>
+  <p class="mini">「方位磁針」は、磁石の北と地図の北のずれを、国土地理院の式（2020年の値）で直しています。本州から遠い島では、ずれが大きくなります。</p>
+  <p class="mini">参考：<a href="https://eco.mtk.nao.ac.jp/koyomi/dni/" target="_blank" rel="noopener">国立天文台 各地のこよみ</a>、<a href="https://vldb.gsi.go.jp/sokuchi/geomag/menu_04/index.html" target="_blank" rel="noopener">国土地理院 地磁気値を求める</a></p>
 </section>
 <footer>© 2026 理科室にいるけど</footer>
 </main>
@@ -142,6 +162,7 @@ const hm=m=>{m=Math.round(m);return Math.floor(m/60)+":"+String(m%60).padStart(2
 const DIR=["北","北北東","北東","東北東","東","東南東","南東","南南東","南"];
 const dirName=a=>DIR[Math.round(a/22.5)]||"";
 
+const short=n=>n.replace(/（.*/,"");
 const s={p:PL.find(p=>p.n==="東京"),h:0,m:0};
 let off=0,timer=0,anim=0;
 PL.forEach((p,i)=>$("place").add(new Option(p.n,i)));
@@ -157,7 +178,7 @@ function show(){
   $("nA").innerHTML=`${dirName(cur.az)}<br>${cur.az.toFixed(0)}度`;
   $("nC").textContent=hm(cur.civ)+"ごろ";
   const d=Math.round(cur.base-cur.r);$("nD").textContent=d?Math.abs(d)+"分"+(d>0?"早い":"おそい"):"同じ";
-  high();sky();count();
+  high();sky();count();navDraw();
 }
 function count(){
   const t=Date.UTC(Y,0,1)-9*36e5+cur.r*6e4-Date.now(),m=Math.ceil(t/6e4);
@@ -215,11 +236,50 @@ $("here").onclick=()=>{
     if(![...$("place").options].some(x=>x.value==="here"))$("place").add(new Option("いまの場所","here"),0);
     setPlace(here)},()=>say("場所を取れませんでした"),{timeout:10000,maximumAge:36e5})};
 
+// 方位磁針
+let ticks="";for(let a=0;a<360;a+=15){const n={0:"北",90:"東",180:"南",270:"西"}[a];ticks+=`<g transform="rotate(${a} 125 125)"><line x1="125" y1="23" x2="125" y2="${n?35:30}" stroke="#665b78" stroke-width="${n?3:1.5}"/>${n?`<text x="125" y="78" text-anchor="middle" font-size="20" font-weight="bold" fill="${a?"#2d2442":"#2a5fb0"}">${n}</text>`:""}</g>`}
+$("ticks").innerHTML=ticks;
+// 磁石の北が、地図の北から西へずれる角度（国土地理院 2020.0年値の近似式）
+const decl=p=>{const a=p.la-37,b=p.lo-138;return(495.822+18.462*a-7.726*b+.007*a*a-.007*a*b-.655*b*b)/60};
+const wrap=a=>((a+540)%360+360)%360-180;
+let nOn=false,nHead=null,nFlat=true,nAcc=null,nHit=false,nWait=0,nRaf=0,nAbs=false;
+function navDraw(){
+  nRaf=0;$("sunMark").setAttribute("transform",`rotate(${cur.az} 125 125)`);
+  if(!nOn||nHead===null)return;
+  const head=nHead-decl(s.p),df=wrap(cur.az-head),n=Math.round(Math.abs(df));
+  $("dial").setAttribute("transform",`rotate(${-head} 125 125)`);
+  const bad=nAcc!==null&&nAcc<0,hit=nFlat&&!bad&&Math.abs(df)<=(nHit?6:4);
+  if(hit&&!nHit&&navigator.vibrate)navigator.vibrate(80);
+  nHit=hit;$("nav").classList.toggle("hit",hit);
+  $("nMsg").textContent=bad?"スマホを8の字に動かして、方位を整えてください":!nFlat?"スマホを水平に持ってください":hit?"ここ！ この方角からのぼります":n>165?"ちょうど後ろです。体ごと回ってください":`あと${df>0?"右":"左"}へ ${n}度`;
+  $("nSub").textContent=`${short(s.p.n)}の初日の出：${dirName(cur.az)} ${cur.az.toFixed(0)}度（${hm(cur.r)}）${nAcc>0?`　方位の誤差：およそ±${Math.round(nAcc)}度`:""}`;
+}
+function onOri(e){
+  let h=null;
+  if(typeof e.webkitCompassHeading==="number"){h=e.webkitCompassHeading;nAcc=typeof e.webkitCompassAccuracy==="number"?e.webkitCompassAccuracy:null}
+  else if((e.type==="deviceorientationabsolute"||e.absolute)&&e.alpha!==null){if(e.type==="deviceorientationabsolute")nAbs=true;else if(nAbs)return;h=360-e.alpha}
+  if(h===null||!nOn)return;
+  h+=(screen.orientation&&screen.orientation.angle)||0;
+  nFlat=Math.abs(e.beta||0)<50&&Math.abs(e.gamma||0)<50;
+  nHead=nHead===null?h:nHead+wrap(h-nHead)*.25; // ふるえをならす
+  if(!nRaf)nRaf=requestAnimationFrame(navDraw);
+}
+function navStop(t){nOn=false;clearTimeout(nWait);["deviceorientation","deviceorientationabsolute"].forEach(n=>removeEventListener(n,onOri));$("nGo").textContent="方位磁針を使う";$("nav").hidden=!!t;$("nSub").textContent="";$("nMsg").textContent=t||"";$("nBox").hidden=!t}
+$("nGo").onclick=async()=>{
+  if(nOn)return navStop();
+  const E=window.DeviceOrientationEvent;
+  if(!E)return navStop("この端末では、方位磁針を使えません。スマホで開いてください");
+  if(E.requestPermission){let ok;try{ok=await E.requestPermission()}catch(e){ok="denied"}
+    if(ok!=="granted")return navStop("センサーの使用が許可されませんでした。ページを開き直して、もう一度押し、「許可」を選んでください")}
+  nOn=true;nHead=null;nAcc=null;nHit=false;nAbs=false;$("nBox").hidden=false;$("nav").hidden=false;$("nGo").textContent="方位磁針を止める";$("nMsg").textContent="方位を調べています…";navDraw();
+  ["deviceorientation","deviceorientationabsolute"].forEach(n=>addEventListener(n,onOri));
+  nWait=setTimeout(()=>{if(nHead===null)navStop("この端末では、方位磁針を使えません。スマホで開いてください")},3000);
+};
+
 // リレーの地図
 PL.forEach(p=>p.r=riseAt(p,p.h));
 const order=[...PL].sort((a,b)=>a.r-b.r);
 let rt=320,rAnim=0,xy=[];
-const short=n=>n.replace(/（.*/,"");
 const LAB={"札幌":[0,-9],"根室":[-4,-13],"仙台":[24,4],"東京":[-18,-6],"犬吠埼":[28,2],"新潟":[-20,-4],"大阪":[0,18],"福岡":[-22,-4],"鹿児島":[-26,8],"那覇":[0,-12],"父島":[24,4],"南鳥島":[-4,-10],"与那国島":[26,-9],"富士山頂":[0,22],"高知":[0,17]};
 function map(){
   const c=$("map"),w0=c.clientWidth,H=Math.round(w0*.82);c.style.height=H+"px";const[g,w,h]=fit(c,H);
@@ -248,7 +308,7 @@ $("map").onclick=e=>{const b=$("map").getBoundingClientRect(),x=e.clientX-b.left
 
 function high(){
   const b=riseAt(s.p),rows=[[0,"海辺"],[100,"丘・高いビル"],[400,"低い山・展望台"],[1600,"高原の山"],[3776,"富士山頂"]];
-  $("high").innerHTML=`<table><tr><th scope="col">立つ高さ</th><th scope="col">日の出</th><th scope="col">早くなる時間</th></tr>${rows.map(([h,t])=>{const r=riseAt(s.p,h),d=b-r;return`<tr><td>${h}m（${t}）</td><td>${hm(r)}</td><td><i class="bar" style="width:${(d*4).toFixed(0)}px"></i>${h?"約"+d.toFixed(0)+"分":"0分"}</td></tr>`}).join("")}</table>`;
+  $("high").innerHTML=`<table><tr><th scope="col">立つ高さ</th><th scope="col">日の出</th><th scope="col">早くなる時間</th></tr>${rows.map(([h,t])=>{const r=riseAt(s.p,h),d=b-r;return`<tr><td>${h}m（${t}）</td><td>${hm(r)}</td><td><i class="bar" style="width:${(d*2.5).toFixed(0)}px"></i>${h?"約"+d.toFixed(0)+"分":"0分"}</td></tr>`}).join("")}</table>`;
 }
 // クイズ
 const by=n=>PL.find(p=>p.n===n),tk=by("東京");
